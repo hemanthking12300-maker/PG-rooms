@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 380" fill="none">
+  <defs>
+    <linearGradient id="sky1" x1="0" y1="0" x2="640" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF3C7"/>
+      <stop offset="55%" stop-color="#FFFBEB"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="floor1" x1="120" y1="220" x2="520" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FBF5EC"/>
+      <stop offset="100%" stop-color="#DEC8AA"/>
+    </linearGradient>
+    <linearGradient id="wallL1" x1="120" y1="80" x2="320" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="wallR1" x1="320" y1="80" x2="520" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E2E8F0"/>
+      <stop offset="100%" stop-color="#DEC8AA"/>
+    </linearGradient>
+    <filter id="drop1" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#0C4A6E" flood-opacity="0.2"/>
+    </filter>
+  </defs>
+  <rect width="640" height="380" fill="url(#sky1)"/>
+  <circle cx="95" cy="70" r="55" fill="#FDE68A" opacity="0.24"/>
+  <circle cx="555" cy="95" r="70" fill="#0EA5E9" opacity="0.18"/>
+
+  <g filter="url(#drop1)">
+    <polygon points="105,228 320,336 320,356 105,248" fill="#64748B"/>
+    <polygon points="320,336 535,228 535,248 320,356" fill="#475569"/>
+    <polygon points="320,120 535,228 320,336 105,228" fill="url(#floor1)" stroke="#94A3B8" stroke-width="1.5"/>
+    <line x1="212" y1="174" x2="428" y2="282" stroke="#DEC8AA" stroke-width="1"/>
+    <line x1="428" y1="174" x2="212" y2="282" stroke="#DEC8AA" stroke-width="1"/>
+
+    <polygon points="105,228 320,120 320,38 105,146" fill="url(#wallL1)" stroke="#DEC8AA" stroke-width="1.5"/>
+    <polygon points="105,146 320,38 320,28 97,140" fill="#94A3B8"/>
+
+    <polygon points="320,120 535,228 535,146 320,38" fill="url(#wallR1)" stroke="#DEC8AA" stroke-width="1.5"/>
+    <polygon points="320,38 535,146 543,140 320,28" fill="#64748B"/>
+
+    <!-- 3D Window -->
+    <polygon points="165,168 258,121 258,72 165,119" fill="#BAE6FD" stroke="#0369A1" stroke-width="3"/>
+    <line x1="211" y1="95" x2="211" y2="144" stroke="#FFFFFF" stroke-width="2.5"/>
+    <polygon points="165,168 258,121 258,126 165,173" fill="#FDE68A"/>
+
+    <!-- 3D Bed 1 -->
+    <polygon points="145,198 225,158 268,180 188,220" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+    <polygon points="162,190 225,158 268,180 205,212" fill="#0284C7"/>
+    <polygon points="145,198 188,220 188,234 145,212" fill="#0C4A6E"/>
+    <polygon points="188,220 268,180 268,194 188,234" fill="#0369A1"/>
+    <polygon points="154,193 176,182 192,190 170,201" fill="#BAE6FD" stroke="#0EA5E9" stroke-width="1"/>
+
+    <!-- 3D Bed 2 -->
+    <polygon points="372,180 415,158 495,198 452,220" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+    <polygon points="372,180 415,158 478,190 435,212" fill="#0369A1"/>
+    <polygon points="372,180 452,220 452,234 372,194" fill="#0C4A6E"/>
+    <polygon points="452,220 495,198 495,212 452,234" fill="#075985"/>
+    <polygon points="448,190 464,182 486,193 470,201" fill="#BAE6FD" stroke="#0EA5E9" stroke-width="1"/>
+
+    <!-- 3D Study Desk -->
+    <polygon points="274,232 320,209 366,232 320,255" fill="#0C4A6E"/>
+    <polygon points="274,232 320,255 320,263 274,240" fill="#78350F"/>
+    <polygon points="320,255 366,232 366,240 320,263" fill="#451A03"/>
+    <rect x="282" y="242" width="6" height="24" fill="#78350F"/>
+    <rect x="352" y="242" width="6" height="24" fill="#451A03"/>
+    <polygon points="304,228 320,220 336,228 320,236" fill="#FDE68A"/>
+    <polygon points="306,227 320,220 320,204 306,211" fill="#0F172A" stroke="#0EA5E9" stroke-width="1"/>
+
+    <!-- 3D Bed 3 & 4 -->
+    <polygon points="205,274 265,244 306,265 246,295" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+    <polygon points="222,265 265,244 306,265 263,286" fill="#0EA5E9"/>
+    <polygon points="205,274 246,295 246,307 205,286" fill="#0369A1"/>
+    <polygon points="246,295 306,265 306,277 246,307" fill="#075985"/>
+
+    <polygon points="334,265 375,244 435,274 394,295" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+    <polygon points="334,265 375,244 418,265 377,286" fill="#0369A1"/>
+    <polygon points="334,265 394,295 394,307 334,277" fill="#0C4A6E"/>
+    <polygon points="394,295 435,274 435,286 394,307" fill="#78350F"/>
+  </g>
+</svg>
