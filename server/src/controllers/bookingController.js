@@ -38,7 +38,17 @@ function enrichBookingWithStayMetrics(booking, todayStr = getTodayDateString()) 
  */
 async function createBookingTx(
   conn,
-  { userId, requestedRoomId = null, rawSharingType = '', joiningDate, stayDuration, notes = null, todayStr }
+  {
+    userId,
+    requestedRoomId = null,
+    rawSharingType = '',
+    joiningDate,
+    stayDuration,
+    notes = null,
+    paymentMethod = 'PAY_AT_PG',
+    paymentReference = null,
+    todayStr,
+  }
 ) {
   await syncDatedOccupanciesTx(conn, todayStr);
 
@@ -144,11 +154,14 @@ async function createBookingTx(
   }
 
   const assignedRoom = availability.assignedRoom;
+  const normalizedMethod = paymentMethod === 'UPI_QR' ? 'UPI_QR' : 'PAY_AT_PG';
+  const normalizedStatus = normalizedMethod === 'UPI_QR' ? 'SUBMITTED' : 'PAY_ON_ARRIVAL';
 
   const { rows: insertedRows } = await conn.query(
     `INSERT INTO public.bookings (
-       user_id, room_id, sharing_type, joining_date, stay_duration, leaving_date, total_price, booking_status, notes
-     ) VALUES ($1, $2, $3, $4::date, $5, $6::date, $7, 'PENDING', $8)
+       user_id, room_id, sharing_type, joining_date, stay_duration, leaving_date, total_price,
+       payment_method, payment_reference, payment_status, booking_status, notes
+     ) VALUES ($1, $2, $3, $4::date, $5, $6::date, $7, $8, $9, $10, 'PENDING', $11)
      RETURNING id`,
     [
       userId,
@@ -158,6 +171,9 @@ async function createBookingTx(
       stayDuration,
       leavingDate,
       totalPrice,
+      normalizedMethod,
+      paymentReference,
+      normalizedStatus,
       notes,
     ]
   );
@@ -185,7 +201,17 @@ async function createPublicBooking(req, res, next) {
     const joiningDate = cleanString(req.body.joining_date) || getTodayDateString();
     const stayDuration = cleanString(req.body.stay_duration) || '1 Month';
     const notes = cleanString(req.body.notes).slice(0, 255) || null;
+    const rawPayMethod = cleanString(req.body.payment_method).toUpperCase();
+    const paymentMethod = rawPayMethod === 'UPI_QR' ? 'UPI_QR' : 'PAY_AT_PG';
+    const paymentReference = cleanString(req.body.payment_reference).slice(0, 120) || null;
     const todayStr = getTodayDateString();
+
+    if (paymentMethod === 'UPI_QR' && (!paymentReference || paymentReference.length < 4)) {
+      throw new AppError(
+        'Please enter your UPI Transaction ID / UTR reference after scanning the QR code.',
+        400
+      );
+    }
 
     if (!fullName || fullName.length < 2) {
       throw new AppError('Please enter your full name (at least 2 characters).', 400);
@@ -246,6 +272,8 @@ async function createPublicBooking(req, res, next) {
         joiningDate,
         stayDuration,
         notes,
+        paymentMethod,
+        paymentReference,
         todayStr,
       });
     });
@@ -301,7 +329,17 @@ async function createBooking(req, res, next) {
     const joiningDate = cleanString(req.body.joining_date) || getTodayDateString();
     const stayDuration = cleanString(req.body.stay_duration) || '1 Month';
     const notes = cleanString(req.body.notes).slice(0, 255) || null;
+    const rawPayMethod = cleanString(req.body.payment_method).toUpperCase();
+    const paymentMethod = rawPayMethod === 'UPI_QR' ? 'UPI_QR' : 'PAY_AT_PG';
+    const paymentReference = cleanString(req.body.payment_reference).slice(0, 120) || null;
     const todayStr = getTodayDateString();
+
+    if (paymentMethod === 'UPI_QR' && (!paymentReference || paymentReference.length < 4)) {
+      throw new AppError(
+        'Please enter your UPI Transaction ID / UTR reference after scanning the QR code.',
+        400
+      );
+    }
 
     if (!isValidDateString(joiningDate)) {
       throw new AppError('Please provide a valid joining date (YYYY-MM-DD).', 400);
@@ -571,6 +609,7 @@ async function approveBooking(req, res, next) {
       await conn.query(
         `UPDATE public.bookings
          SET booking_status = 'APPROVED',
+             payment_status = CASE WHEN payment_status = 'SUBMITTED' THEN 'VERIFIED' ELSE payment_status END,
              room_id = $1,
              reviewed_at = NOW(),
              reviewed_by = $2,

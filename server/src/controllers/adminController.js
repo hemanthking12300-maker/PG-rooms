@@ -366,6 +366,68 @@ async function createAdmin(req, res, next) {
   }
 }
 
+async function getPaymentSettings(_req, res, next) {
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, upi_id, payee_name, qr_image_url, payment_instructions, accept_pay_at_pg, updated_at
+       FROM public.payment_settings
+       WHERE id = 1`
+    );
+    const settings = rows[0] || {
+      id: 1,
+      upi_id: '',
+      payee_name: 'PG Booking',
+      qr_image_url: null,
+      payment_instructions:
+        'Scan the QR code with any UPI app (GPay, PhonePe, Paytm) and enter your Transaction / UTR ID below.',
+      accept_pay_at_pg: true,
+    };
+    res.json({ paymentSettings: settings });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function updatePaymentSettings(req, res, next) {
+  try {
+    const upiId = cleanString(req.body.upi_id).slice(0, 120);
+    const payeeName = cleanString(req.body.payee_name).slice(0, 120) || 'PG Booking';
+    const rawQr = typeof req.body.qr_image_url === 'string' ? req.body.qr_image_url.trim() : '';
+    const instructions =
+      cleanString(req.body.payment_instructions).slice(0, 400) ||
+      'Scan the QR code with any UPI app (GPay, PhonePe, Paytm) and enter your Transaction / UTR ID below.';
+    const acceptPayAtPg = req.body.accept_pay_at_pg !== false;
+
+    if (
+      rawQr &&
+      !/^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,/i.test(rawQr) &&
+      !/^https?:\/\//i.test(rawQr)
+    ) {
+      throw new AppError('Invalid QR code format. Paste a valid image or https URL.', 400);
+    }
+
+    const { rows } = await pool.query(
+      `INSERT INTO public.payment_settings (id, upi_id, payee_name, qr_image_url, payment_instructions, accept_pay_at_pg)
+       VALUES (1, $1, $2, $3, $4, $5)
+       ON CONFLICT (id) DO UPDATE SET
+         upi_id = EXCLUDED.upi_id,
+         payee_name = EXCLUDED.payee_name,
+         qr_image_url = EXCLUDED.qr_image_url,
+         payment_instructions = EXCLUDED.payment_instructions,
+         accept_pay_at_pg = EXCLUDED.accept_pay_at_pg
+       RETURNING id, upi_id, payee_name, qr_image_url, payment_instructions, accept_pay_at_pg, updated_at`,
+      [upiId, payeeName, rawQr || null, instructions, acceptPayAtPg]
+    );
+
+    res.json({
+      message: 'Payment QR & method settings saved successfully.',
+      paymentSettings: rows[0],
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   getDashboardStats,
   getAllUsers,
@@ -375,4 +437,6 @@ module.exports = {
   removeUserFromRoom,
   getAdmins,
   createAdmin,
+  getPaymentSettings,
+  updatePaymentSettings,
 };

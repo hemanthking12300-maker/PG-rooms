@@ -17,12 +17,14 @@ import {
   ChevronRight,
   Clock,
   Coffee,
+  Copy,
   Download,
   Droplets,
   IndianRupee,
   LayoutDashboard,
   Mail,
   Phone,
+  QrCode,
   Search,
   Shield,
   ShieldCheck,
@@ -30,6 +32,7 @@ import {
   User,
   Users,
   Utensils,
+  Wallet,
   WashingMachine,
   Wifi,
   XCircle,
@@ -190,9 +193,9 @@ function BookingStatusStepper({ booking }) {
 }
 
 function ModalStepProgress({ step }) {
-  const labels = ['1. Room & Dates', '2. Guest Info', '3. Summary', '4. Confirm'];
+  const labels = ['1. Dates', '2. Guest', '3. Summary', '4. Payment', '5. Confirm'];
   return (
-    <div className="mb-5 grid grid-cols-4 gap-2 rounded-2xl border border-blue-100 bg-blue-50/70 p-2">
+    <div className="mb-5 grid grid-cols-5 gap-1.5 rounded-2xl border border-blue-100 bg-blue-50/70 p-2">
       {labels.map((label, idx) => {
         const stepNum = idx + 1;
         const done = step > stepNum;
@@ -200,7 +203,7 @@ function ModalStepProgress({ step }) {
         return (
           <div
             key={label}
-            className={`rounded-xl px-2 py-1.5 text-center text-[11px] font-extrabold transition ${
+            className={`rounded-xl px-1.5 py-1.5 text-center text-[10px] font-extrabold transition sm:text-[11px] ${
               current
                 ? 'bg-[#0f294a] text-white shadow-sm'
                 : done
@@ -226,6 +229,14 @@ export function HomePage() {
     rooms: [],
     pricing: [],
     foodTimings: [],
+    paymentSettings: {
+      upi_id: '',
+      payee_name: 'PG Booking',
+      qr_image_url: null,
+      payment_instructions:
+        'Scan the QR code with any UPI app (GPay, PhonePe, Paytm) and enter your Transaction / UTR ID below.',
+      accept_pay_at_pg: true,
+    },
     totalRooms: 0,
     nextAvailableRoom: null,
   });
@@ -239,7 +250,7 @@ export function HomePage() {
     month: todayMonth - 1,
   });
 
-  // Booking Modal (Step 1: Dates -> Step 2: Guest Info -> Step 3: Summary -> Step 4: Confirmed)
+  // Booking Modal (Step 1: Dates -> Step 2: Guest Info -> Step 3: Summary -> Step 4: Payment -> Step 5: Confirmed)
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
   const [modalStep, setModalStep] = useState(1);
   const [bookingForm, setBookingForm] = useState({
@@ -250,6 +261,8 @@ export function HomePage() {
     email: '',
     phone: '',
     notes: '',
+    payment_method: 'UPI_QR',
+    payment_reference: '',
   });
   const [availabilityCheck, setAvailabilityCheck] = useState({
     loading: false,
@@ -284,6 +297,14 @@ export function HomePage() {
         rooms: res.rooms || [],
         pricing: res.pricing || [],
         foodTimings: res.foodTimings || [],
+        paymentSettings: res.paymentSettings || {
+          upi_id: '',
+          payee_name: 'PG Booking',
+          qr_image_url: null,
+          payment_instructions:
+            'Scan the QR code with any UPI app (GPay, PhonePe, Paytm) and enter your Transaction / UTR ID below.',
+          accept_pay_at_pg: true,
+        },
         totalRooms: res.totalRooms || 0,
         nextAvailableRoom: res.nextAvailableRoom || null,
       });
@@ -439,6 +460,11 @@ export function HomePage() {
       return;
     }
 
+    if (bookingForm.payment_method === 'UPI_QR' && bookingForm.payment_reference.trim().length < 4) {
+      showToast('Please enter your UPI Transaction ID / UTR reference after scanning the QR.', 'error');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const res = await api.post('/public/bookings', {
@@ -449,11 +475,15 @@ export function HomePage() {
         email: bookingForm.email,
         phone: bookingForm.phone,
         notes: bookingForm.notes,
+        payment_method: bookingForm.payment_method,
+        payment_reference:
+          bookingForm.payment_method === 'UPI_QR' ? bookingForm.payment_reference.trim() : null,
       });
       setConfirmedReceipt(res.booking);
-      setModalStep(4);
+      setModalStep(5);
       setBookingAnimationTick((t) => t + 1);
       setLookupQuery(bookingForm.email);
+      setBookingForm((prev) => ({ ...prev, payment_reference: '' }));
       showToast(res.message, 'success');
       await loadCatalog();
     } catch (err) {
@@ -476,6 +506,11 @@ export function HomePage() {
       `Leaving Date    : ${formatDisplayDate(confirmedReceipt.leaving_date)}`,
       `Stay Duration   : ${confirmedReceipt.stay_duration}`,
       `Saved Amount    : INR ${Number(confirmedReceipt.total_price).toLocaleString('en-IN')}`,
+      `Payment Method  : ${confirmedReceipt.payment_method === 'UPI_QR' ? 'UPI / QR Code' : 'Pay at PG Desk'}`,
+      `Payment Status  : ${confirmedReceipt.payment_status || 'PENDING'}`,
+      ...(confirmedReceipt.payment_reference
+        ? [`UPI Reference   : ${confirmedReceipt.payment_reference}`]
+        : []),
       '======================================',
       'Submitted to PG Administrator for room approval.',
     ].join('\n');
@@ -1518,8 +1553,10 @@ export function HomePage() {
         isOpen={bookingModalOpen}
         onClose={() => setBookingModalOpen(false)}
         title={
-          modalStep === 4
+          modalStep === 5
             ? `Booking #${confirmedReceipt?.id} Confirmed!`
+            : modalStep === 4
+            ? 'Payment Method & QR Scan'
             : modalStep === 3
             ? 'Booking Summary'
             : modalStep === 2
@@ -1527,10 +1564,12 @@ export function HomePage() {
             : 'Select Room & Stay Dates'
         }
         subtitle={
-          modalStep === 4
-            ? 'Your room booking request has been sent to the PG Administrator.'
+          modalStep === 5
+            ? 'Your room booking request and payment info have been sent to the PG Administrator.'
+            : modalStep === 4
+            ? 'Scan the PG QR code via any UPI app or choose Pay at PG Check-in.'
             : modalStep === 3
-            ? 'Review your room, stay dates, and total amount before confirming.'
+            ? 'Review your room, stay dates, and total amount before payment.'
             : modalStep === 2
             ? 'Enter guest contact details (no customer login required).'
             : 'Select sharing type (1–5), joining date, and stay duration.'
@@ -1840,18 +1879,185 @@ export function HomePage() {
               </button>
               <button
                 type="button"
-                disabled={submitting}
-                onClick={handleConfirmBooking}
-                className="btn-3d-orange rounded-2xl px-6 py-3 text-sm font-extrabold disabled:opacity-60"
+                onClick={() => setModalStep(4)}
+                className="btn-3d-orange inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-extrabold"
               >
-                {submitting ? 'Submitting to Admin...' : 'Confirm Booking →'}
+                Proceed to Payment
+                <ArrowRight className="h-4 w-4" />
               </button>
             </div>
           </div>
         )}
 
+        {/* Step 4: Payment Method & Admin QR Code */}
+        {modalStep === 4 && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleConfirmBooking();
+            }}
+            className="space-y-4"
+          >
+            {/* Payment Method Selector */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setBookingForm((p) => ({ ...p, payment_method: 'UPI_QR' }))}
+                className={`flex items-center gap-3 rounded-2xl border p-3.5 text-left transition ${
+                  bookingForm.payment_method === 'UPI_QR'
+                    ? 'border-orange-500 bg-orange-50/70 ring-2 ring-orange-400/60'
+                    : 'border-blue-100 bg-white hover:bg-blue-50/50'
+                }`}
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-600">
+                  <QrCode className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-extrabold text-[#0f294a]">UPI / QR Code</p>
+                  <p className="text-[11px] text-slate-500">GPay, PhonePe, Paytm, BHIM</p>
+                </div>
+              </button>
+
+              {catalog.paymentSettings?.accept_pay_at_pg !== false && (
+                <button
+                  type="button"
+                  onClick={() => setBookingForm((p) => ({ ...p, payment_method: 'PAY_AT_PG' }))}
+                  className={`flex items-center gap-3 rounded-2xl border p-3.5 text-left transition ${
+                    bookingForm.payment_method === 'PAY_AT_PG'
+                      ? 'border-[#0f294a] bg-blue-50/80 ring-2 ring-blue-400/60'
+                      : 'border-blue-100 bg-white hover:bg-blue-50/50'
+                  }`}
+                >
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-[#0f294a]">
+                    <Wallet className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-extrabold text-[#0f294a]">Pay at PG Desk</p>
+                    <p className="text-[11px] text-slate-500">Cash / Card / UPI on Check-in</p>
+                  </div>
+                </button>
+              )}
+            </div>
+
+            {bookingForm.payment_method === 'UPI_QR' ? (
+              <div className="grid grid-cols-1 gap-5 rounded-3xl border border-blue-200 bg-blue-50/50 p-5 sm:grid-cols-12">
+                {/* Left: Admin's Pasted QR Code Image */}
+                <div className="flex flex-col items-center justify-center rounded-2xl border border-blue-100 bg-white p-4 text-center shadow-sm sm:col-span-5">
+                  {catalog.paymentSettings?.qr_image_url ? (
+                    <>
+                      <img
+                        src={catalog.paymentSettings.qr_image_url}
+                        alt="Scan QR to Pay PG Booking"
+                        className="h-44 w-44 rounded-xl object-contain"
+                      />
+                      <span className="mt-2 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
+                        Official PG Payment QR
+                      </span>
+                    </>
+                  ) : (
+                    <div className="space-y-2 py-4">
+                      <QrCode className="mx-auto h-10 w-10 text-slate-300" />
+                      <p className="text-xs font-bold text-slate-600">
+                        QR image not pasted by Admin yet.
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        Admin can paste a QR in Settings, or use Pay at PG Desk.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Right: Amount, UPI Copy & Transaction UTR Input */}
+                <div className="flex flex-col justify-between space-y-3 sm:col-span-7">
+                  <div className="space-y-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-slate-500">Amount Payable</span>
+                      <span className="text-xl font-extrabold text-orange-600">
+                        ₹{Number(availabilityCheck.data?.total_price ?? currentPrice).toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-slate-500">Payee Name</span>
+                      <span className="font-bold text-[#0f294a]">
+                        {catalog.paymentSettings?.payee_name || 'PG Booking'}
+                      </span>
+                    </div>
+                    {catalog.paymentSettings?.upi_id && (
+                      <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-100 bg-white px-3 py-2">
+                        <span className="truncate font-bold text-[#0f294a]">
+                          {catalog.paymentSettings.upi_id}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(catalog.paymentSettings.upi_id);
+                            showToast('UPI ID copied to clipboard!', 'success');
+                          }}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-blue-50 px-2 py-1 text-[10px] font-extrabold text-[#0f294a] hover:bg-blue-100"
+                        >
+                          <Copy className="h-3 w-3" />
+                          Copy
+                        </button>
+                      </div>
+                    )}
+                    <p className="text-[11px] leading-relaxed text-slate-600">
+                      {catalog.paymentSettings?.payment_instructions}
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600">
+                      UPI Transaction ID / UTR Number *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      minLength={4}
+                      value={bookingForm.payment_reference}
+                      onChange={(e) =>
+                        setBookingForm((p) => ({ ...p, payment_reference: e.target.value }))
+                      }
+                      placeholder="e.g. 432189076512"
+                      className="input-3d w-full rounded-2xl px-3.5 py-2.5 text-sm font-semibold outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-3xl border border-blue-200 bg-blue-50/60 p-5 text-xs text-slate-700">
+                <p className="font-extrabold text-[#0f294a]">Pay at PG Check-in Selected</p>
+                <p className="mt-1">
+                  You will pay{' '}
+                  <strong className="text-orange-600">
+                    ₹{Number(availabilityCheck.data?.total_price ?? currentPrice).toLocaleString('en-IN')}
+                  </strong>{' '}
+                  at arrival on <strong>{formatDisplayDate(bookingForm.joining_date)}</strong>. Your
+                  booking request will be sent to the PG Administrator for approval.
+                </p>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setModalStep(3)}
+                className="btn-3d-slate rounded-2xl px-4 py-2.5 text-sm font-bold"
+              >
+                ← Back
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="btn-3d-orange rounded-2xl px-6 py-3 text-sm font-extrabold disabled:opacity-60"
+              >
+                {submitting ? 'Submitting Booking...' : 'Confirm & Submit Booking →'}
+              </button>
+            </div>
+          </form>
+        )}
+
         {/* Panel 9: Booking Confirmation Receipt */}
-        {modalStep === 4 && confirmedReceipt && (
+        {modalStep === 5 && confirmedReceipt && (
           <div className="space-y-4">
             <Room3DViewer
               sharingType={confirmedReceipt.sharing_type}
@@ -1913,6 +2119,16 @@ export function HomePage() {
                   ₹{Number(confirmedReceipt.total_price).toLocaleString('en-IN')} (
                   {confirmedReceipt.stay_duration})
                 </p>
+              </div>
+              <div className="col-span-2 sm:col-span-3 border-t border-blue-100 pt-2">
+                <span className="text-slate-500">Payment:</span>{' '}
+                <strong className="text-[#0f294a]">
+                  {confirmedReceipt.payment_method === 'UPI_QR' ? 'UPI / QR Code' : 'Pay at PG Desk'}
+                </strong>{' '}
+                • Status: <strong>{confirmedReceipt.payment_status}</strong>
+                {confirmedReceipt.payment_reference && (
+                  <span> • UTR: <strong>{confirmedReceipt.payment_reference}</strong></span>
+                )}
               </div>
             </div>
 

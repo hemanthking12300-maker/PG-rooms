@@ -171,6 +171,7 @@ export function BookingRequests() {
                   <th className="px-5 py-3.5">Joining Date</th>
                   <th className="px-5 py-3.5">Leaving Date</th>
                   <th className="px-5 py-3.5">Duration & Price</th>
+                  <th className="px-5 py-3.5">Payment & UTR</th>
                   <th className="px-5 py-3.5">Days Remaining</th>
                   <th className="px-5 py-3.5">Status</th>
                   <th className="px-5 py-3.5 text-right">Decision</th>
@@ -200,6 +201,14 @@ export function BookingRequests() {
                       <p className="text-xs font-bold text-slate-800">{b.stay_duration}</p>
                       <p className="text-xs font-extrabold text-blue-700">
                         ₹{Number(b.total_price).toLocaleString('en-IN')}
+                      </p>
+                    </td>
+                    <td className="px-5 py-4 text-xs">
+                      <p className="font-bold text-slate-800">
+                        {b.payment_method === 'UPI_QR' ? 'UPI / QR' : 'Pay at PG'}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        {b.payment_reference ? `UTR: ${b.payment_reference}` : b.payment_status || 'PENDING'}
                       </p>
                     </td>
                     <td className="px-5 py-4 text-xs font-semibold text-slate-600">

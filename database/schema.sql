@@ -84,6 +84,13 @@ CREATE TABLE IF NOT EXISTS public.bookings (
   ),
   leaving_date DATE NOT NULL,
   total_price NUMERIC(10, 2) NOT NULL DEFAULT 6500.00,
+  payment_method VARCHAR(30) NOT NULL DEFAULT 'PAY_AT_PG' CHECK (
+    payment_method IN ('UPI_QR', 'PAY_AT_PG')
+  ),
+  payment_reference VARCHAR(120) DEFAULT NULL,
+  payment_status VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (
+    payment_status IN ('PENDING', 'SUBMITTED', 'VERIFIED', 'PAY_ON_ARRIVAL')
+  ),
   booking_status VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (
     booking_status IN ('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED')
   ),
@@ -109,6 +116,17 @@ CREATE TABLE IF NOT EXISTS public.room_members (
 
 CREATE INDEX IF NOT EXISTS idx_room_members_room ON public.room_members (room_id);
 
+-- 7. Payment Settings table (singleton row id = 1 for Admin QR code & UPI details)
+CREATE TABLE IF NOT EXISTS public.payment_settings (
+  id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  upi_id VARCHAR(120) NOT NULL DEFAULT '',
+  payee_name VARCHAR(120) NOT NULL DEFAULT 'PG Booking',
+  qr_image_url TEXT DEFAULT NULL,
+  payment_instructions VARCHAR(400) NOT NULL DEFAULT 'Scan the QR code with any UPI app (GPay, PhonePe, Paytm) and enter your Transaction / UTR ID below.',
+  accept_pay_at_pg BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- Updated-at triggers
 DROP TRIGGER IF EXISTS trg_admins_updated_at ON public.admins;
 CREATE TRIGGER trg_admins_updated_at
@@ -130,6 +148,11 @@ CREATE TRIGGER trg_rooms_updated_at
   BEFORE UPDATE ON public.rooms
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_payment_settings_updated_at ON public.payment_settings;
+CREATE TRIGGER trg_payment_settings_updated_at
+  BEFORE UPDATE ON public.payment_settings
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
 -- Enable Row-Level Security on all tables in exposed `public` schema
 -- (The Express backend connects as the privileged Postgres role via DATABASE_URL,
 -- while direct Data API anon/authenticated access is denied by default.)
@@ -139,3 +162,4 @@ ALTER TABLE public.sharing_pricing ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.rooms ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.bookings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.room_members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.payment_settings ENABLE ROW LEVEL SECURITY;

@@ -1,0 +1,11 @@
+{
+  "installCommand": "npm install --prefix client && npm install --prefix server",
+  "buildCommand": "npm --prefix client run build",
+  "outputDirectory": "client/dist",
+  "rewrites": [
+    {
+      "source": "/((?!api/|models/|rooms/|assets/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

@@ -8,6 +8,8 @@ const {
   removeUserFromRoom,
   getAdmins,
   createAdmin,
+  getPaymentSettings,
+  updatePaymentSettings,
 } = require('../controllers/adminController');
 const { authenticate, requireRole } = require('../middleware/auth');
 
@@ -24,5 +26,7 @@ router.post('/allocations/assign', assignOrMoveUser);
 router.delete('/allocations/remove/:userId', removeUserFromRoom);
 router.get('/admins', getAdmins);
 router.post('/admins', createAdmin);
+router.get('/payment-settings', getPaymentSettings);
+router.put('/payment-settings', updatePaymentSettings);
 
 module.exports = router;
