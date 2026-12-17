@@ -118,7 +118,7 @@ export function Room3DViewer({
       renderer.setSize(width, height);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.08;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -298,10 +298,10 @@ export function Room3DViewer({
         }
       );
 
-      const clock = new THREE.Clock();
+      const startTimeMs = performance.now();
       const animate = () => {
         frameId = requestAnimationFrame(animate);
-        const t = clock.getElapsedTime();
+        const t = (performance.now() - startTimeMs) / 1000;
 
         if (transitionRef.current.active) {
           camera.position.lerp(transitionRef.current.pos, 0.09);
